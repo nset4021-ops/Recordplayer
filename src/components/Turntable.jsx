@@ -19,8 +19,8 @@ export default function Turntable({
         <div className="deck-head">
           <div className="brand-lockup"><Disc3 size={15} strokeWidth={1.5} /><span>NEEDLE <i>&amp;</i> GROOVE</span></div>
           <span className="deck-model">STEREO · HI-FI</span>
-          <button className="cover-switch source-drawer-trigger" onClick={onToggleSourceDrawer} aria-expanded={sourceDrawerOpen} aria-label={`${sourceDrawerOpen ? 'Close' : 'Open'} source drawer`}>
-            SOURCES <ChevronDown size={10} className={sourceDrawerOpen ? 'drawer-chevron-open' : ''} />
+          <button className="source-drawer-trigger" type="button" onClick={onToggleSourceDrawer} aria-expanded={sourceDrawerOpen} aria-controls="source-drawer-content" aria-label={`${sourceDrawerOpen ? 'Hide' : 'Choose'} audio sources`}>
+            {sourceDrawerOpen ? 'HIDE SOURCES' : 'CHOOSE SOURCE'} <ChevronDown size={13} className={sourceDrawerOpen ? 'drawer-chevron-open' : ''} />
           </button>
           <button className={`cover-switch ${coverClosed ? 'cover-on' : ''}`} onClick={() => setCoverClosed((closed) => !closed)} aria-pressed={coverClosed}>
             DUST COVER <span>{coverClosed ? 'CLOSED' : 'OPEN'}</span>

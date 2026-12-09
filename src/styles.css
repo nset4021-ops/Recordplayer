@@ -414,7 +414,8 @@ a { color: inherit; }
 .console-footer > span { display: flex; align-items: center; gap: 6px; color: #b6946d; font-size: 7px; letter-spacing: 1.4px; }
 .console-footer i { color: var(--amber); font-style: normal; }
 .console-footer p { margin: 0; font: italic 10px Georgia,serif; color: #968b7c; }
-.source-drawer-trigger { margin-left: auto; }
+.source-drawer-trigger { min-height: 28px; margin-left: auto; display: flex; align-items: center; gap: 7px; padding: 5px 9px; border: 1px solid rgba(238,190,133,.48); border-radius: 2px; color: #f0c895; background: rgba(31,21,15,.66); font-size: 8px; font-weight: 600; letter-spacing: 1px; white-space: nowrap; cursor: pointer; }
+.source-drawer-trigger:hover { color: #fff0dc; border-color: #e8ad69; background: rgba(67,43,27,.9); }
 .source-drawer-trigger svg { transition: transform .2s ease; }
 .source-drawer-trigger .drawer-chevron-open { transform: rotate(180deg); }
 .console-player .deck-head { gap: 10px; }

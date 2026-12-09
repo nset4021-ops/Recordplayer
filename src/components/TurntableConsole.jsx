@@ -17,7 +17,7 @@ export default function TurntableConsole({
   onPlay,
   onTogglePlayback,
 }) {
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(true)
   const source = player.activeSource
   const hasVisibleSource = Boolean(player.error || sourcePanelProps.activeStation
     || (source === 'spotify' && spotifyUri)
@@ -77,7 +77,7 @@ export default function TurntableConsole({
           <div className="micro-note"><Headphones size={14} /><span>Best enjoyed with headphones and nowhere else to be.</span></div>
 
           <section className={`source-drawer ${drawerOpen ? 'source-drawer-open' : 'source-drawer-closed'} ${hasVisibleSource ? 'source-drawer-has-player' : ''}`} aria-label="Audio source drawer">
-            <div className="source-drawer-content" aria-hidden={!drawerOpen}>
+            <div id="source-drawer-content" className="source-drawer-content" aria-hidden={!drawerOpen}>
               <SourcePanel {...sourcePanelProps} source={source} />
             </div>
             <div className="source-player-stack">
