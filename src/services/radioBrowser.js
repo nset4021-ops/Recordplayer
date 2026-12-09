@@ -5,14 +5,20 @@ function stationFromResponse(station) {
   let url
   try { url = new URL(rawUrl) } catch { return null }
   if (!['http:', 'https:'].includes(url.protocol)) return null
+  let favicon = ''
+  try {
+    const iconUrl = new URL(station.favicon)
+    if (iconUrl.protocol === 'https:') favicon = iconUrl.href
+  } catch { /* station favicon is optional */ }
+  const tags = typeof station.tags === 'string' ? station.tags : ''
   return {
     id: station.stationuuid,
-    name: station.name,
-    country: station.country || 'Unknown location',
-    genre: station.tags?.split(',').slice(0, 2).join(' · ') || 'Radio',
+    name: String(station.name || 'Unknown station'),
+    country: String(station.country || 'Unknown location'),
+    genre: tags.split(',').slice(0, 2).join(' · ') || 'Radio',
     url: url.href,
-    favicon: station.favicon,
-    codec: station.codec,
+    favicon,
+    codec: typeof station.codec === 'string' ? station.codec : '',
   }
 }
 
@@ -33,4 +39,18 @@ export async function stationsNear({ latitude, longitude, signal }) {
   )
   if (!response.ok) throw new Error(`Nearby station lookup returned ${response.status}.`)
   return (await response.json()).filter((station) => station.name).map(stationFromResponse).filter(Boolean)
+}
+
+export async function stationsAtLocation(location, signal) {
+  const params = new URLSearchParams({ format: 'jsonv2', limit: '1', q: location.trim() })
+  const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { signal })
+  if (!response.ok) throw new Error(`Location lookup returned ${response.status}. Try a station or country search instead.`)
+  const [place] = await response.json()
+  if (!place) throw new Error('That city, postal code, or country could not be located. Try a broader place name.')
+  const latitude = Number(place.lat)
+  const longitude = Number(place.lon)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    throw new Error('The location service returned invalid coordinates. Try another place name.')
+  }
+  return stationsNear({ latitude, longitude, signal })
 }

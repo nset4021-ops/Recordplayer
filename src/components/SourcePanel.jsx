@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Disc3, Globe2, Search, Youtube, Music2, MapPin, LoaderCircle, ExternalLink } from 'lucide-react'
+import { Disc3, Globe2, Search, Youtube, Music2, MapPin, LoaderCircle, ExternalLink, ChevronDown } from 'lucide-react'
 
 const TABS = [
   { id: 'demo', label: 'Demo', icon: Disc3 },
@@ -8,16 +8,22 @@ const TABS = [
   { id: 'spotify', label: 'Spotify', icon: Music2 },
 ]
 
-export default function SourcePanel({ source, onSource, stations, onSearchStations, stationLoading, stationError, onStationSelect, activeStation, onUseLocation, locationLoading, onYouTube, youtubeError, youtubeResults, onSearchYouTube, onSpotify, spotifyError }) {
+export default function SourcePanel({ source, onSource, onDemo, stations, onSearchStations, onSearchLocation, stationLoading, stationError, onStationSelect, activeStation, onUseLocation, locationLoading, onYouTube, youtubeError, youtubeResults, onSearchYouTube, onSpotify, spotifyError, spotifyMetadataError, spotifyLoaded }) {
   const [radioQuery, setRadioQuery] = useState('')
-  const [country, setCountry] = useState('')
+  const [locationQuery, setLocationQuery] = useState('')
   const [youtubeInput, setYoutubeInput] = useState('')
   const [youtubeQuery, setYoutubeQuery] = useState('')
   const [spotifyInput, setSpotifyInput] = useState('')
+  const [crateOpen, setCrateOpen] = useState(true)
 
   function searchRadio(event) {
     event.preventDefault()
-    onSearchStations({ query: radioQuery, country })
+    onSearchStations({ query: radioQuery })
+  }
+
+  function searchLocation(event) {
+    event.preventDefault()
+    if (locationQuery.trim()) onSearchLocation(locationQuery)
   }
 
   function searchYoutube(event) {
@@ -52,25 +58,20 @@ export default function SourcePanel({ source, onSource, stations, onSearchStatio
           <div className="provider-content">
             <form className="search-form radio-search" onSubmit={searchRadio}>
               <label className="sr-only" htmlFor="radio-search">Search station name</label>
-              <Search size={16} /><input id="radio-search" value={radioQuery} onChange={(event) => setRadioQuery(event.target.value)} placeholder="Station, genre, or mood..." />
+              <Search size={16} /><input id="radio-search" value={radioQuery} onChange={(event) => setRadioQuery(event.target.value)} placeholder="Search station names..." />
               <button type="submit" aria-label="Search stations"><Search size={16} /></button>
             </form>
-            <div className="radio-tools">
-              <label className="country-field"><span>COUNTRY</span><input value={country} onChange={(event) => setCountry(event.target.value)} placeholder="e.g. Japan" /></label>
-              <button className="location-button" onClick={onUseLocation} disabled={locationLoading}><MapPin size={13} />{locationLoading ? 'LOCATING…' : 'NEAR ME'}</button>
-            </div>
-            <p className="helper-text">Browse Radio Browser by station or country, or use location (optional).</p>
+            <form className="radio-tools" onSubmit={searchLocation}>
+              <label className="country-field"><span>CITY / ZIP / COUNTRY</span><input value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} placeholder="e.g. Kyoto or 10001" /></label>
+              <button className="location-button" type="submit" disabled={stationLoading || !locationQuery.trim()}><Search size={13} />FIND AREA</button>
+              <button className="location-button" type="button" onClick={onUseLocation} disabled={locationLoading}><MapPin size={13} />{locationLoading ? 'LOCATING…' : 'NEAR ME'}</button>
+            </form>
+            <p className="helper-text">Search by station name, place, postal code, or optional device location.</p>
             {stationError && <p className="inline-error" role="alert">{stationError}</p>}
             <div className="station-list" aria-live="polite">
               {stationLoading ? <p className="empty-state"><LoaderCircle className="spin" size={16} />Finding stations…</p>
-                : stations.length === 0 ? <p className="empty-state">Search for a station to tune in.</p>
-                  : stations.slice(0, 8).map((station) => (
-                    <button className={`station-row ${activeStation?.id === station.id ? 'station-active' : ''}`} key={station.id} onClick={() => onStationSelect(station)}>
-                      <span className="station-icon">{station.favicon ? <img src={station.favicon} alt="" onError={(event) => { event.currentTarget.style.display = 'none' }} /> : <Globe2 size={15} />}</span>
-                      <span className="station-details"><strong>{station.name}</strong><small>{station.country} · {station.genre}</small></span>
-                      <span className="station-play">▶</span>
-                    </button>
-                  ))}
+                : stations.length === 0 ? <p className="empty-state">Search for a station to fill the crate.</p>
+                  : <p className="empty-state">{stations.length} stations found. Choose a sleeve from the Record Crate below.</p>}
             </div>
           </div>
         )}
@@ -89,7 +90,7 @@ export default function SourcePanel({ source, onSource, stations, onSearchStatio
             </form>
             <p className="helper-text">Videos play in the embedded YouTube player. Search requires VITE_YOUTUBE_API_KEY; direct links do not.</p>
             {youtubeError && <p className="inline-error" role="alert">{youtubeError}</p>}
-            {youtubeResults.length > 0 && <div className="video-results">{youtubeResults.map((item) => <button key={item.id} onClick={() => onYouTube(item.id)}>{item.thumbnail && <img src={item.thumbnail} alt="" />}<span><strong>{item.title}</strong><small>{item.channel}</small></span></button>)}</div>}
+            {youtubeResults.length > 0 && <p className="helper-text">{youtubeResults.length} videos found. Choose a sleeve from the Record Crate below.</p>}
           </div>
         )}
         {source === 'spotify' && (
@@ -101,8 +102,42 @@ export default function SourcePanel({ source, onSource, stations, onSearchStatio
             </form>
             <p className="helper-text">Spotify playback and account availability follow Spotify's embed rules.</p>
             {spotifyError && <p className="inline-error" role="alert">{spotifyError}</p>}
+            {spotifyMetadataError && <p className="inline-note" role="status">{spotifyMetadataError}</p>}
           </div>
         )}
+      </div>
+      <div className="crate-drawer">
+        <button className="crate-toggle" type="button" aria-expanded={crateOpen} onClick={() => setCrateOpen((open) => !open)}>
+          <span><Disc3 size={15} /> RECORD CRATE <small>{stations.length + youtubeResults.length + 1} PRESSINGS</small></span>
+          <ChevronDown size={15} className={crateOpen ? 'crate-chevron open' : 'crate-chevron'} />
+        </button>
+        {crateOpen && <div className="crate-shelf">
+          <button className="crate-sleeve" onClick={onDemo}>
+            <span className="crate-cover demo-cover"><Disc3 size={28} /></span>
+            <span className="crate-copy"><strong>Slow Hours, Vol. 01</strong><small>ORIGINAL · LO-FI</small></span>
+          </button>
+          {source === 'radio' && stations.slice(0, 8).map((station) => (
+            <button className={`crate-sleeve ${activeStation?.id === station.id ? 'crate-selected' : ''}`} key={station.id} onClick={() => onStationSelect(station)}>
+              <span className="crate-cover">
+                {station.favicon ? <img src={station.favicon} alt="" onError={(event) => { event.currentTarget.style.display = 'none' }} /> : <Globe2 size={23} />}
+                <i className="sleeve-record" />
+              </span>
+              <span className="crate-copy"><strong>{station.name}</strong><small>{station.country} · {station.genre}</small></span>
+            </button>
+          ))}
+          {source === 'youtube' && youtubeResults.map((item) => (
+            <button className="crate-sleeve" key={item.id} onClick={() => onYouTube(item.id)}>
+              <span className="crate-cover">{item.thumbnail && <img src={item.thumbnail} alt="" />}<i className="sleeve-record" /></span>
+              <span className="crate-copy"><strong>{item.title}</strong><small>YOUTUBE · {item.channel}</small></span>
+            </button>
+          ))}
+          {source === 'spotify' && spotifyLoaded && (
+            <div className="crate-sleeve crate-current">
+              <span className="crate-cover spotify-cover"><Music2 size={24} /><i className="sleeve-record" /></span>
+              <span className="crate-copy"><strong>Current Spotify selection</strong><small>OPEN THE EMBED BELOW TO PLAY</small></span>
+            </div>
+          )}
+        </div>}
       </div>
     </section>
   )

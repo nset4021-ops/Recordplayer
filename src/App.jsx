@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, CircleHelp, Headphones, Radio, Sparkles } from 'lucide-react'
 import Turntable from './components/Turntable.jsx'
 import SourcePanel from './components/SourcePanel.jsx'
 import PlayerFrame from './components/PlayerFrame.jsx'
 import { useTurntable } from './hooks/useTurntable.js'
-import { searchStations, stationsNear } from './services/radioBrowser.js'
+import { searchStations, stationsAtLocation, stationsNear } from './services/radioBrowser.js'
 import { getYouTubeId, searchYouTube } from './services/youtube.js'
-import { spotifyEmbedUrl } from './services/spotify.js'
+import { fetchSpotifyMetadata, spotifyEmbedUrl } from './services/spotify.js'
 import { playNeedleClick, setFxEnabled } from './audio/vinylAudioFx.js'
 
 const SOURCES = ['demo', 'radio', 'youtube', 'spotify']
@@ -23,17 +23,28 @@ export default function App() {
   const [youtubeError, setYoutubeError] = useState('')
   const [spotifyUrl, setSpotifyUrl] = useState('')
   const [spotifyError, setSpotifyError] = useState('')
+  const [spotifyMetadata, setSpotifyMetadata] = useState(null)
+  const [spotifyMetadataError, setSpotifyMetadataError] = useState('')
   const [playbackError, setPlaybackError] = useState('')
   const [fxOn, setFxOn] = useState(true)
+  const spotifyLoadRef = useRef(0)
   const turntable = useTurntable()
   const youtubeKey = import.meta.env.VITE_YOUTUBE_API_KEY || ''
+  const handleProviderError = useCallback((message) => setPlaybackError(message), [])
 
   const sourceName = useMemo(() => {
     if (source === 'radio') return activeStation?.name || 'Radio Browser'
     if (source === 'youtube') return youtubeId ? 'YouTube video' : 'YouTube'
-    if (source === 'spotify') return spotifyUrl ? 'Spotify embed' : 'Spotify'
+    if (source === 'spotify') return spotifyMetadata?.title || (spotifyUrl ? 'Spotify embed' : 'Spotify')
     return 'Slow Hours, Vol. 01'
-  }, [activeStation, source, spotifyUrl, youtubeId])
+  }, [activeStation, source, spotifyMetadata, spotifyUrl, youtubeId])
+
+  const artwork = useMemo(() => {
+    if (source === 'radio') return activeStation?.favicon || ''
+    if (source === 'youtube' && youtubeId) return `https://img.youtube.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`
+    if (source === 'spotify') return spotifyMetadata?.artwork || ''
+    return ''
+  }, [activeStation, source, spotifyMetadata, youtubeId])
 
   const changeSource = useCallback((next) => {
     if (!SOURCES.includes(next)) return
@@ -66,6 +77,21 @@ export default function App() {
     } catch (error) {
       setStations([])
       setStationError(error.message || 'Could not reach Radio Browser. Check your connection and try again.')
+    } finally {
+      setStationLoading(false)
+    }
+  }, [])
+
+  const runLocationSearch = useCallback(async (location) => {
+    setStationLoading(true)
+    setStationError('')
+    try {
+      const results = await stationsAtLocation(location)
+      setStations(results)
+      if (!results.length) setStationError('No stations found near that place. Try a broader area or station name.')
+    } catch (error) {
+      setStations([])
+      setStationError(error.message || 'Could not search that location. Try a station or country name.')
     } finally {
       setStationLoading(false)
     }
@@ -110,6 +136,7 @@ export default function App() {
   const loadYouTube = useCallback((input) => {
     const id = getYouTubeId(input)
     if (!id) {
+      setYoutubeId('')
       setYoutubeError('That does not look like a supported YouTube URL or video ID.')
       return
     }
@@ -121,6 +148,7 @@ export default function App() {
 
   const runYouTubeSearch = useCallback(async (query) => {
     setYoutubeError('')
+    setYoutubeResults([])
     try {
       const results = await searchYouTube(query, youtubeKey)
       setYoutubeResults(results)
@@ -130,13 +158,26 @@ export default function App() {
     }
   }, [youtubeKey])
 
-  const loadSpotify = useCallback((input) => {
+  const loadSpotify = useCallback(async (input) => {
     try {
       const embedUrl = spotifyEmbedUrl(input)
       setSpotifyUrl(embedUrl)
+      setSpotifyMetadata(null)
       setSpotifyError('')
+      setSpotifyMetadataError('')
       setPlaybackError('')
+      const requestId = ++spotifyLoadRef.current
+      try {
+        const metadata = await fetchSpotifyMetadata(embedUrl)
+        if (requestId === spotifyLoadRef.current) setSpotifyMetadata(metadata)
+      } catch {
+        if (requestId === spotifyLoadRef.current) {
+          setSpotifyMetadataError('Spotify is ready to embed, but cover art metadata is unavailable here.')
+        }
+      }
     } catch (error) {
+      setSpotifyUrl('')
+      setSpotifyMetadata(null)
       setSpotifyError(error.message)
     }
   }, [])
@@ -182,21 +223,31 @@ export default function App() {
         <div className="left-column">
           <Turntable
             playing={turntable.playing}
+            powered={turntable.powered}
+            cueDown={turntable.cueDown}
+            onCue={turntable.toggleCue}
+            onPower={turntable.togglePower}
             onPlay={handlePlay}
             onPause={handlePause}
             onStop={handleStop}
             speed={turntable.speed}
             onSpeedChange={turntable.changeSpeed}
+            pitch={turntable.pitch}
+            onPitchChange={turntable.changePitch}
             volume={turntable.volume}
             onVolumeChange={turntable.changeVolume}
             elapsed={turntable.elapsed}
             sourceName={sourceName}
+            artwork={artwork}
             providerMode={source === 'youtube' || source === 'spotify'}
           />
           <div className="effect-strip">
             <div className="effect-icon"><Sparkles size={15} /></div>
             <div className="effect-copy"><strong>Needle &amp; groove</strong><span>A little vinyl warmth, made for this room.</span></div>
-            <label className="toggle-control"><span>SOUND FX</span><input type="checkbox" checked={fxOn} onChange={(event) => setFxOn(event.target.checked)} /><span className="toggle-track" aria-hidden="true" /></label>
+            <div className="effect-toggles">
+              <label className="toggle-control"><span>SOUND FX</span><input type="checkbox" checked={fxOn} onChange={(event) => setFxOn(event.target.checked)} /><span className="toggle-track" aria-hidden="true" /></label>
+              <label className="toggle-control"><span>WORN</span><input type="checkbox" checked={turntable.worn} onChange={(event) => turntable.changeWear(event.target.checked)} /><span className="toggle-track" aria-hidden="true" /></label>
+            </div>
           </div>
           <div className="micro-note"><Headphones size={14} /><span>Best enjoyed with headphones and nowhere else to be.</span></div>
         </div>
@@ -205,8 +256,10 @@ export default function App() {
           <SourcePanel
             source={source}
             onSource={changeSource}
+            onDemo={() => changeSource('demo')}
             stations={stations}
             onSearchStations={runStationSearch}
+            onSearchLocation={runLocationSearch}
             stationLoading={stationLoading}
             stationError={stationError}
             onStationSelect={selectStation}
@@ -219,12 +272,22 @@ export default function App() {
             onSearchYouTube={runYouTubeSearch}
             onSpotify={loadSpotify}
             spotifyError={spotifyError}
+            spotifyMetadataError={spotifyMetadataError}
+            spotifyLoaded={Boolean(spotifyUrl)}
           />
           <section className="player-card" aria-label="Current player">
             <div className="player-card-head"><span>THE LISTENING DECK</span><span className="player-source">{source.toUpperCase()} <i>·</i> {turntable.playing && (source === 'demo' || source === 'radio') ? 'ON AIR' : 'READY'}</span></div>
-            <PlayerFrame source={source} youtubeId={youtubeId} spotifyUrl={spotifyUrl} station={activeStation} error={playbackError} />
+            <PlayerFrame
+              source={source}
+              youtubeId={youtubeId}
+              spotifyUrl={spotifyUrl}
+              station={activeStation}
+              error={playbackError}
+              onProviderPlayState={turntable.syncProviderPlayback}
+              onProviderError={handleProviderError}
+            />
           </section>
-          <p className="provider-note">Independent listening, powered by <a href="https://www.radio-browser.info/" target="_blank" rel="noreferrer">Radio Browser</a>, YouTube and Spotify.</p>
+          <p className="provider-note">Independent listening, powered by <a href="https://www.radio-browser.info/" target="_blank" rel="noreferrer">Radio Browser</a>, <a href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">OpenStreetMap</a>, YouTube and Spotify.</p>
         </div>
       </div>
 
