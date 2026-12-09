@@ -4,8 +4,8 @@
 - **Frontend folder**: repository root.
 - **Commands**: `npm install`; `npm run dev`; `npm run build`.
 - **API routes / frontend API seam**: none; there is no application API or mock client to repoint. Client integrations are in `src/services/radioBrowser.js`, `youtube.js`, and `spotify.js`.
-- **Demo/audio**: `src/audio/vinylAudioFx.js`; playback state and native stream controls: `src/hooks/useTurntable.js`.
-- **Frontend components**: `src/App.jsx`; `src/components/SourcePanel.jsx`, `Turntable.jsx`, and `PlayerFrame.jsx`.
+- **Demo/audio**: `src/audio/vinylAudioFx.js`; unified playback state and native stream controls: `src/hooks/useUnifiedPlayer.js`.
+- **Frontend components**: `src/App.jsx`; `src/components/TurntableConsole.jsx`, `SourcePanel.jsx`, `Turntable.jsx`, `SpotifyEmbedController.jsx`, and `YouTubeEmbedController.jsx`.
 - **Mock data/files to remove**: none. No mock client, mock datasets, or duplicated shared types.
 - **Shared types**: none; application is JavaScript.
 - **Environment**: optional empty `VITE_YOUTUBE_API_KEY` documented in `.env.example`; URL/ID embeds do not require it. Never add a real key.

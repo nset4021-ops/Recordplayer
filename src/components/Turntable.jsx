@@ -1,4 +1,4 @@
-import { Disc3, Pause, Play, Power, RotateCcw, Volume2 } from 'lucide-react'
+import { ChevronDown, Disc3, Pause, Play, Power, RotateCcw, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 
 function formatTime(seconds) {
@@ -8,9 +8,9 @@ function formatTime(seconds) {
 }
 
 export default function Turntable({
-  playing, powered, cueDown, onCue, onPower, onPlay, onPause, onStop,
+  playing, powered, cueDown, onCue, onPower, onPlay, onPause, onTogglePlayback, onStop,
   speed, onSpeedChange, pitch, onPitchChange, volume, onVolumeChange,
-  elapsed, sourceName, providerMode, artwork,
+  elapsed, sourceName, providerMode, artwork, sourceDrawerOpen, onToggleSourceDrawer,
 }) {
   const [coverClosed, setCoverClosed] = useState(false)
   return (
@@ -19,14 +19,17 @@ export default function Turntable({
         <div className="deck-head">
           <div className="brand-lockup"><Disc3 size={15} strokeWidth={1.5} /><span>NEEDLE <i>&amp;</i> GROOVE</span></div>
           <span className="deck-model">STEREO · HI-FI</span>
+          <button className="cover-switch source-drawer-trigger" onClick={onToggleSourceDrawer} aria-expanded={sourceDrawerOpen} aria-label={`${sourceDrawerOpen ? 'Close' : 'Open'} source drawer`}>
+            SOURCES <ChevronDown size={10} className={sourceDrawerOpen ? 'drawer-chevron-open' : ''} />
+          </button>
           <button className={`cover-switch ${coverClosed ? 'cover-on' : ''}`} onClick={() => setCoverClosed((closed) => !closed)} aria-pressed={coverClosed}>
             DUST COVER <span>{coverClosed ? 'CLOSED' : 'OPEN'}</span>
           </button>
         </div>
         <div className="platter-stage">
           <div className="platter-rim">
-            <div className={`strobe-ring ${playing ? 'strobe-running' : ''}`} aria-hidden="true" />
-            <div className={`record ${playing && powered ? 'is-spinning' : ''}`}>
+            <div className={`strobe-ring ${playing ? 'strobe-running' : ''}`} style={{ '--rotation-duration': `${60 / (speed * (1 + pitch / 100))}s` }} aria-hidden="true" />
+            <div className={`record ${playing && powered ? 'is-spinning' : ''}`} style={{ '--rotation-duration': `${60 / (speed * (1 + pitch / 100))}s` }}>
               <div className="record-grooves" />
               <div className="record-label">
                 {artwork && <img className="label-artwork" src={artwork} alt="" />}
@@ -59,10 +62,10 @@ export default function Turntable({
           </div>
           <div className="deck-divider" />
           <div className="transport">
-            <button className="transport-button stop-button" onClick={onStop} aria-label="Stop and reset" disabled={providerMode} title={providerMode ? 'Use the embedded player controls.' : undefined}><RotateCcw size={17} /></button>
+            <button className="transport-button stop-button" onClick={onStop} aria-label="Stop and reset"><RotateCcw size={17} /></button>
             {playing
-              ? <button className="transport-button play-button" onClick={onPause} aria-label="Pause" disabled={providerMode} title={providerMode ? 'Use the embedded player controls.' : undefined}><Pause size={18} fill="currentColor" /></button>
-              : <button className="transport-button play-button" onClick={onPlay} aria-label="Play" disabled={providerMode} title={providerMode ? 'Use the embedded player controls.' : undefined}><Play size={18} fill="currentColor" /></button>}
+              ? <button className="transport-button play-button" onClick={onTogglePlayback || onPause} aria-label="Pause"><Pause size={18} fill="currentColor" /></button>
+              : <button className="transport-button play-button" onClick={onTogglePlayback || onPlay} aria-label="Play"><Play size={18} fill="currentColor" /></button>}
           </div>
           <div className="deck-divider volume-divider" />
           <label className="volume-control">

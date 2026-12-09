@@ -1,18 +1,27 @@
-export function getYouTubeId(input) {
+export function parseYouTubeInput(input) {
   const value = input.trim()
-  if (/^[\w-]{11}$/.test(value)) return value
+  if (/^[\w-]{11}$/.test(value)) return { videoId: value, playlistId: '' }
   try {
     const url = new URL(value.includes('://') ? value : `https://${value}`)
-    let id = null
-    if (url.hostname === 'youtu.be' || url.hostname.endsWith('.youtu.be')) id = url.pathname.split('/').filter(Boolean)[0] || null
-    else if (!/(^|\.)youtube\.com$/.test(url.hostname)) return null
-    else if (url.pathname === '/watch') id = url.searchParams.get('v')
-    else {
+    if (!['https:', 'http:'].includes(url.protocol)) return null
+    const host = url.hostname.toLowerCase()
+    let videoId = null
+    if (host === 'youtu.be') videoId = url.pathname.split('/').filter(Boolean)[0] || null
+    else if (['youtube.com', 'www.youtube.com', 'music.youtube.com', 'm.youtube.com'].includes(host) && url.pathname === '/watch') videoId = url.searchParams.get('v')
+    else if (['youtube.com', 'www.youtube.com', 'music.youtube.com', 'm.youtube.com'].includes(host)) {
       const parts = url.pathname.split('/').filter(Boolean)
-      if (['embed', 'shorts', 'live'].includes(parts[0])) id = parts[1] || null
-    }
-    return id && /^[\w-]{11}$/.test(id) ? id : null
+      if (['embed', 'shorts', 'live'].includes(parts[0])) videoId = parts[1] || null
+    } else return null
+
+    const playlistId = url.searchParams.get('list') || ''
+    const validVideoId = videoId && /^[\w-]{11}$/.test(videoId) ? videoId : ''
+    const validPlaylistId = /^[\w-]{2,}$/.test(playlistId) ? playlistId : ''
+    return validVideoId || validPlaylistId ? { videoId: validVideoId, playlistId: validPlaylistId } : null
   } catch { return null }
+}
+
+export function getYouTubeId(input) {
+  return parseYouTubeInput(input)?.videoId || null
 }
 
 export function youtubeEmbedUrl(videoId) {

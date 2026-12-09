@@ -88,7 +88,7 @@ export default function SourcePanel({ source, onSource, onDemo, stations, onSear
               <input id="youtube-search" value={youtubeQuery} onChange={(event) => setYoutubeQuery(event.target.value)} placeholder="Search videos" />
               <button type="submit" aria-label="Search YouTube"><Search size={16} /></button>
             </form>
-            <p className="helper-text">Videos play in the embedded YouTube player. Search requires VITE_YOUTUBE_API_KEY; direct links do not.</p>
+            <p className="helper-text">YouTube and YouTube Music video and playlist links load in the embedded player. Search requires VITE_YOUTUBE_API_KEY; direct links do not.</p>
             {youtubeError && <p className="inline-error" role="alert">{youtubeError}</p>}
             {youtubeResults.length > 0 && <p className="helper-text">{youtubeResults.length} videos found. Choose a sleeve from the Record Crate below.</p>}
           </div>
@@ -97,7 +97,7 @@ export default function SourcePanel({ source, onSource, onDemo, stations, onSear
           <div className="provider-content spotify-content">
             <form className="search-form" onSubmit={(event) => { event.preventDefault(); onSpotify(spotifyInput) }}>
               <label className="sr-only" htmlFor="spotify-url">Spotify URL</label><Music2 size={16} />
-              <input id="spotify-url" value={spotifyInput} onChange={(event) => setSpotifyInput(event.target.value)} placeholder="Paste a Spotify track, album, or playlist URL" />
+              <input id="spotify-url" value={spotifyInput} onChange={(event) => setSpotifyInput(event.target.value)} placeholder="Paste a Spotify track or playlist URL / URI" />
               <button type="submit"><span>LOAD</span><ExternalLink size={13} /></button>
             </form>
             <p className="helper-text">Spotify playback and account availability follow Spotify's embed rules.</p>
